@@ -7,6 +7,7 @@ Fənlər üzrə interaktiv test tətbiqi. Yalnız frontend-dir (HTML, CSS, JS). 
 | Fənn | Sual | Status |
 |---|---|---|
 | AR Konstitusiyası və hüququn əsasları (00149, EN) | 222 | Aktiv |
+| Diskret riyaziyyat (00992, EN) | 203 | Aktiv |
 | Kartoqrafiya və GIS | – | Sessiya bitmişdir |
 
 Girişdə fənn seçilir, sonra iki rejimdən biri:
@@ -48,6 +49,8 @@ Sessiyası bitmiş fənlər siyahıda qalır, amma açılmır.
 ```
 ├── index.html        # Tətbiqin özü (UI və məntiq)
 ├── konstitusiya.js   # Konstitusiya fənninin sualları
+├── diskret.js        # Diskret riyaziyyat fənninin sualları
+├── img/diskret/      # Diskret riyaziyyat suallarındakı düstur şəkilləri
 ├── pdf/              # Fənlərin orijinal PDF faylları
 └── README.md
 ```
@@ -83,6 +86,8 @@ window.SUBJECTS.push({
 ```
 
 > `a` massivində **birinci cavab həmişə düzgün cavabdır**. Ekranda variantlar qarışdırılır. İstəyə görə `t` (mövzu) və `d` (çətinlik, 1–3) sahələri də əlavə etmək olar.
+>
+> Sualda və ya cavabda şəkil (məsələn, düstur) göstərmək üçün mətnə `[[img:yol/şəkil.png|en]]` yazın, məsələn `[[img:img/diskret/001.png|120]]`. `en` şəklin piksellə enidir.
 
 2. `index.html`-də `<script src="konstitusiya.js"></script>` sətrinin yanına `<script src="fenn.js"></script>` əlavə edin.
 

@@ -219,7 +219,10 @@
   .opt:hover:not(:disabled){border-color:var(--brand-ring);box-shadow:0 0 0 3px var(--brand-soft);transform:translateY(-1px)}
   .opt .key{flex:0 0 32px;height:32px;border-radius:9px;display:grid;place-items:center;font-weight:700;font-size:.85rem;
     background:var(--surface-2);border:1px solid var(--line-2);color:var(--text-2);transition:all .2s var(--ease)}
-  .opt .txt{flex:1}
+  .opt .txt{flex:1;min-width:0}
+  /* formula images from the PDF: blend the white background away, invert in dark theme */
+  .fimg{display:inline-block;max-width:100%;height:auto;vertical-align:middle;mix-blend-mode:multiply}
+  [data-theme="dark"] .fimg{filter:invert(1) hue-rotate(180deg);mix-blend-mode:screen}
   .opt .st{flex:0 0 22px;opacity:0;transform:scale(.6);transition:all .25s var(--ease)}
   .opt.selected{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-ring)}
   .opt.selected .key{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
@@ -603,6 +606,7 @@
 </div>
 
 <script src="konstitusiya.js"></script>
+<script src="diskret.js"></script>
 <script>
 (() => {
   const LETTERS = ['A','B','C','D','E','F'];
@@ -714,12 +718,18 @@
     const re = new RegExp(esc(term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
     return safe.replace(re, m => `<mark>${m}</mark>`);
   };
+  // Formula images in question data: [[img:path|width]]. Text parts are escaped (and highlighted).
+  const IMG = /\[\[img:([^\]|]+)\|(\d+)\]\]/;
+  const rich = (text, term) => String(text).split(new RegExp(IMG.source, 'g')).map((part, i, arr) =>
+    i % 3 === 0 ? hl(part, term) : i % 3 === 1 ? `<img class="fimg" src="${esc(part)}" style="width:${+arr[i + 1]}px" alt="düstur" loading="lazy">` : ''
+  ).join('');
+  const plain = t => String(t).replace(new RegExp(IMG.source, 'g'), ' ');
 
   function renderStudy() {
     $('studyAll').checked = SP.all; $('studyHide').checked = SP.hide;
     const term = $('studySearch').value.trim();
     const t = norm(term);
-    const rows = Q.map((q, i) => ({ q, i })).filter(({ q }) => !t || norm(q.q).includes(t) || q.a.some(a => norm(a).includes(t)));
+    const rows = Q.map((q, i) => ({ q, i })).filter(({ q }) => !t || norm(plain(q.q)).includes(t) || q.a.some(a => norm(plain(a)).includes(t)));
     $('studyCount').textContent = t ? `${rows.length} / ${TOTAL} sual tapıldı` : `${TOTAL} sual`;
     if (!rows.length) { $('studyList').innerHTML = '<div class="panel empty">Heç nə tapılmadı.</div>'; return; }
     $('studyList').innerHTML = rows.map(({ q, i }) => {
@@ -727,12 +737,12 @@
       let body;
       if (SP.all) {
         body = '<ul class="sopts">' + seededOrder(q.a.length, i).map((oi, pos) =>
-          `<li class="${show && oi === 0 ? 'ok' : ''}"><b>${LETTERS[pos]}</b><span>${hl(q.a[oi], term)}</span>${show && oi === 0 ? icon('check') : ''}</li>`).join('') + '</ul>';
+          `<li class="${show && oi === 0 ? 'ok' : ''}"><b>${LETTERS[pos]}</b><span>${rich(q.a[oi], term)}</span>${show && oi === 0 ? icon('check') : ''}</li>`).join('') + '</ul>';
       } else {
-        body = show ? `<div class="ra ok">${icon('check')}<span>${hl(q.a[0], term)}</span></div>` : '';
+        body = show ? `<div class="ra ok">${icon('check')}<span>${rich(q.a[0], term)}</span></div>` : '';
       }
       if (!show) body += `<button class="reveal" data-rv="${i}">Cavabı göstər</button>`;
-      return `<div class="panel sitem"><div class="rq"><span class="num">${i + 1}.</span><span>${hl(q.q, term)}</span></div>${body}</div>`;
+      return `<div class="panel sitem"><div class="rq"><span class="num">${i + 1}.</span><span>${rich(q.q, term)}</span></div>${body}</div>`;
     }).join('');
   }
   $('studySearch').addEventListener('input', renderStudy);
@@ -813,7 +823,7 @@
     if (q.d) meta.push(`<span class="tag">Çətinlik <span class="diff">${[1,2,3].map(n => `<i class="${n <= q.d ? 'on' : ''}"></i>`).join('')}</span></span>`);
     $('qmeta').innerHTML = meta.join('');
     $('qmeta').classList.toggle('hidden', !meta.length);
-    $('qText').textContent = q.q;
+    $('qText').innerHTML = rich(q.q);
 
     $('options').innerHTML = it.order.map((oi, pos) => {
       let cls = 'opt', st = '';
@@ -823,7 +833,7 @@
         else cls += ' dim';
       } else if (oi === it.chosen) cls += ' selected';
       return `<button class="${cls}" data-oi="${oi}" ${locked ? 'disabled' : ''}>
-        <span class="key">${LETTERS[pos]}</span><span class="txt">${esc(q.a[oi])}</span><span class="st">${st}</span></button>`;
+        <span class="key">${LETTERS[pos]}</span><span class="txt">${rich(q.a[oi])}</span><span class="st">${st}</span></button>`;
     }).join('');
 
     const fb = $('feedback');
@@ -931,10 +941,10 @@
       const q = Q[it.qi];
       const num = S.showNum ? `#${it.qi + 1}` : `${i + 1}.`;
       let ans = '';
-      if (st === 'bad') ans += `<div class="ra bad">${icon('x')}<span>${esc(q.a[it.chosen])}</span></div>`;
+      if (st === 'bad') ans += `<div class="ra bad">${icon('x')}<span>${rich(q.a[it.chosen])}</span></div>`;
       if (st === 'skip') ans += `<div class="ra skip">${icon('alert')}<span>Cavab verilməyib</span></div>`;
-      ans += `<div class="ra ok">${icon('check')}<span>${esc(q.a[0])}</span></div>`;
-      return `<div class="panel ritem ${st}"><div class="rq"><span class="num">${num}</span><span>${esc(q.q)}</span></div>${ans}</div>`;
+      ans += `<div class="ra ok">${icon('check')}<span>${rich(q.a[0])}</span></div>`;
+      return `<div class="panel ritem ${st}"><div class="rq"><span class="num">${num}</span><span>${rich(q.q)}</span></div>${ans}</div>`;
     }).join('');
   }
   $('filters').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; renderReview(); } });
